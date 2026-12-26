@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "6.0.0", "@fontsource-variable/inter-tight": "6.0.0", "@fontsource/instrument-serif": "6.0.0",
     "@vercel/blob": "^2.3.3",
     "next": "16.2.3",
     "react": "19.2.4",
