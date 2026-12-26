@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/auth";
-import { getContentFresh, saveContent } from "@/lib/store";
+import { getFullContent, saveContent } from "@/lib/store";
 import { withDefaults } from "@/lib/defaults";
 import type { Content } from "@/lib/types";
 
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   if (!(await isAdmin())) return NextResponse.json({ ok: false, error: "Not logged in" }, { status: 401 });
-  return NextResponse.json({ ok: true, content: await getContentFresh() });
+  return NextResponse.json({ ok: true, content: await getFullContent() });
 }
 
 export async function PUT(req: Request) {

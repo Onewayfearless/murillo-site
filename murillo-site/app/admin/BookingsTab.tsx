@@ -109,6 +109,15 @@ export default function BookingsTab({ onCount }: { onCount: (n: number) => void 
               {b.services.length > 0 && <div><span>Project</span>{b.services.join(", ")}</div>}
             </div>
             {b.details && <p style={{ whiteSpace: "pre-wrap", marginBottom: 12, fontSize: 14.5 }}>{b.details}</p>}
+            {b.alerts && (
+              <div className="ad-row" style={{ marginBottom: 12, fontSize: 12.5 }}>
+                {Object.entries(b.alerts).map(([k, v]) => (
+                  <span key={k} title={v} style={{ padding: "3px 9px", borderRadius: 99, background: v === "ok" ? "rgba(120,200,120,.15)" : v === "off" ? "rgba(255,255,255,.06)" : "rgba(255,120,90,.15)", color: v === "ok" ? "#9be09b" : v === "off" ? "#a69e92" : "#ffa48a" }}>
+                    {v === "ok" ? "✓" : v === "off" ? "–" : "✕"} {k}
+                  </span>
+                ))}
+              </div>
+            )}
             {b.photos.length > 0 && (
               <div className="ad-bk-photos">
                 {b.photos.map((p) => (

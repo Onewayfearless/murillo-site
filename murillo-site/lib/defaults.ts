@@ -76,7 +76,7 @@ export function defaultContent(): Content {
       description:
         "Bathroom remodels, flooring, kitchens, decks, roofing and insurance repairs across metro Atlanta. Licensed & insured, 13+ years. Book an estimate online.",
     },
-    theme: { accent: "#e2622b" },
+    theme: { accent: "#b8924f" },
     hero: {
       eyebrow: "Licensed & insured · Metro Atlanta",
       title: "We build it",
@@ -174,7 +174,12 @@ export function defaultContent(): Content {
         },
       ],
     },
+    beforeAfter: [],
     booking: {
+      alertPhones: ["4043893672"],
+      customerText:
+        "Hi {name}! This is Pablo with Murillo Renovation. Thanks for booking your estimate for {day} ({time}). We'll text or call to confirm the exact time. Questions? 404-389-3672. Reply STOP to opt out.",
+      emailCustomer: true,
       closedDays: [0],
       windows: ["Morning (8am–12pm)", "Afternoon (12pm–4pm)", "Anytime"],
       daysAhead: 21,

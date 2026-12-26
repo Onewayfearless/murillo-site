@@ -88,8 +88,48 @@ export const getContent = unstable_cache(getContentFresh, ["site-content-v1"], {
   revalidate: 300,
 });
 
+/* ---------------- private settings ----------------
+ * site/content.json sits at a public, guessable address. Anything personal (who gets
+ * booking alerts) goes in its own file with a random address that only the server can look up.
+ */
+type PrivateSettings = { alertPhones: string[]; notifyEmail: string };
+const PRIVATE_PREFIX = "private/settings";
+
+async function getPrivate(): Promise<{ data: PrivateSettings | null; urls: string[] }> {
+  const { blobs } = await list({ prefix: PRIVATE_PREFIX, limit: 100 });
+  if (!blobs.length) return { data: null, urls: [] };
+  const sorted = [...blobs].sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
+  const data = await fetchJson<PrivateSettings>(sorted[0].url);
+  // Never fall back to blanks here: saving the admin afterwards would wipe the real numbers.
+  if (!data) throw new Error("Couldn't read the private settings file.");
+  return { data, urls: sorted.map((b) => b.url) };
+}
+
+/** Content plus the private settings. Server-side use only (admin + booking alerts). */
+export async function getFullContent(): Promise<Content> {
+  const [c, priv] = await Promise.all([getContentFresh(), getPrivate()]);
+  return priv.data ? { ...c, booking: { ...c.booking, ...priv.data } } : c;
+}
+
+async function savePrivate(next: PrivateSettings) {
+  const { data, urls } = await getPrivate();
+  if (data && JSON.stringify(data) === JSON.stringify(next)) return;
+  await put(`${PRIVATE_PREFIX}.json`, JSON.stringify(next), {
+    access: "public",
+    addRandomSuffix: true,
+    contentType: "application/json",
+    cacheControlMaxAge: 60,
+  });
+  if (urls.length) await del(urls);
+}
+
 export async function saveContent(content: Content) {
-  const data = { ...content, updatedAt: new Date().toISOString() };
+  await savePrivate({ alertPhones: content.booking.alertPhones || [], notifyEmail: content.booking.notifyEmail || "" });
+  const data = {
+    ...content,
+    booking: { ...content.booking, alertPhones: [], notifyEmail: "" }, // kept out of the public file
+    updatedAt: new Date().toISOString(),
+  };
   await put(CONTENT_PATH, JSON.stringify(data), {
     access: "public",
     addRandomSuffix: false,
@@ -130,6 +170,17 @@ export async function listBookings(): Promise<Booking[]> {
       return b ? { ...b, pathname: bl.pathname, url: bl.url } : null;
     })
   );
+  return out.filter(Boolean) as Booking[];
+}
+
+/** Bookings from the last hour. Used to stop someone from spamming texts through the form. */
+export async function recentBookings(): Promise<Booking[]> {
+  const hourAgo = Date.now() - 60 * 60 * 1000;
+  const days = [...new Set([hourAgo, Date.now()].map((t) => new Date(t).toISOString().slice(0, 10)))];
+  const found: ListBlobResultBlob[] = [];
+  for (const d of days) found.push(...(await list({ prefix: `bookings/${d}`, limit: 1000 })).blobs);
+  const recent = found.filter((b) => new Date(b.uploadedAt).getTime() > hourAgo).slice(0, 25);
+  const out = await Promise.all(recent.map((b) => fetchJson<Booking>(b.url)));
   return out.filter(Boolean) as Booking[];
 }
 

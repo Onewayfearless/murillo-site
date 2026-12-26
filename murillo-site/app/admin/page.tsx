@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { isAdmin, passwordConfigured } from "@/lib/auth";
-import { getContentFresh } from "@/lib/store";
+import { getFullContent } from "@/lib/store";
 import AdminLogin from "./AdminLogin";
 import AdminApp from "./AdminApp";
 
@@ -9,6 +9,6 @@ export const metadata: Metadata = { title: "Admin | Murillo Renovation", robots:
 
 export default async function AdminPage() {
   if (!(await isAdmin())) return <AdminLogin configured={passwordConfigured()} />;
-  const content = await getContentFresh();
+  const content = await getFullContent();
   return <AdminApp initial={content} />;
 }

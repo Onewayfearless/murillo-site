@@ -182,9 +182,12 @@ export default function BookingForm({
       </div>
 
       {err && <p className="err" role="alert">{err}</p>}
-      <button className="btn btn-accent submit" disabled={busy}>
+      <button className="btn btn-dark submit" disabled={busy}>
         {busy ? "Sending…" : <>Book my estimate <IArrow /></>}
       </button>
+      <p className="muted" style={{ fontSize: 12.5, marginTop: 12, textAlign: "center" }}>
+        By booking you agree to get texts about your estimate. Msg &amp; data rates may apply. Reply STOP to opt out.
+      </p>
     </form>
   );
 }

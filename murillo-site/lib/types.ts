@@ -18,6 +18,8 @@ export type Step = { id: string; title: string; text: string };
 export type Faq = { id: string; q: string; a: string };
 export type Stat = { id: string; value: string; label: string };
 
+export type BeforeAfter = { id: string; before: string; after: string; caption: string };
+
 export type ManualReview = {
   id: string;
   name: string;
@@ -93,7 +95,11 @@ export type Content = {
     hidden: string[];
     manual: ManualReview[];
   };
+  beforeAfter: BeforeAfter[];
   booking: {
+    alertPhones: string[]; // get a text for every booking (you, your dad…)
+    customerText: string; // thank-you text to the customer ({name} {day} {time})
+    emailCustomer: boolean;
     closedDays: number[]; // 0 = Sunday
     windows: string[];
     daysAhead: number;
@@ -119,6 +125,7 @@ export type Booking = {
   details: string;
   photos: string[];
   notes: string;
+  alerts?: Record<string, string>;
   pathname?: string;
   url?: string;
 };

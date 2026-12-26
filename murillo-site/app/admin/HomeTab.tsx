@@ -65,6 +65,25 @@ export default function HomeTab({ c, patch }: { c: Content; patch: Patch }) {
       </div>
 
       <div className="ad-card">
+        <h3>Before &amp; After</h3>
+        <p className="muted" style={{ fontSize: 13.5, marginBottom: 12 }}>Add a before photo and an after photo of the same spot. Visitors drag a slider to see the change.</p>
+        <ListEditor
+          items={c.beforeAfter}
+          onChange={(v) => patch((d) => { d.beforeAfter = v; })}
+          make={() => ({ id: uid(), before: "", after: "", caption: "" })}
+          addLabel="Add before & after"
+          itemLabel={(x, i) => x.caption || `Before & after ${i + 1}`}
+          render={(x, up) => (
+            <>
+              <Field full label="Caption (e.g. Guest bath – Tyrone)" value={x.caption} onChange={(v) => up({ caption: v })} />
+              <ImageField label="BEFORE photo" value={x.before} onChange={(v) => up({ before: v })} photos={c.photos} onAddPhotos={addPhotos} />
+              <ImageField label="AFTER photo" value={x.after} onChange={(v) => up({ after: v })} photos={c.photos} onAddPhotos={addPhotos} />
+            </>
+          )}
+        />
+      </div>
+
+      <div className="ad-card">
         <h3>Services</h3>
         <ListEditor
           items={c.services}

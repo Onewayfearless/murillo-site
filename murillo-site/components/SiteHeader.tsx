@@ -5,9 +5,18 @@ import { IMenu, IPhone, IX } from "./Icons";
 
 export default function SiteHeader({ name, phone, solid = false }: { name: string; phone: string; solid?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 30);
+    let last = window.scrollY;
+    const on = () => {
+      const y = window.scrollY;
+      setScrolled(y > 30);
+      if (Math.abs(y - last) > 6) {
+        setHidden(y > last && y > 400);
+        last = y;
+      }
+    };
     on();
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
@@ -19,7 +28,7 @@ export default function SiteHeader({ name, phone, solid = false }: { name: strin
   const words = name.replace(/\s+LLC$/i, "");
   return (
     <>
-      <header className={`hdr ${scrolled || solid || open ? "solid" : ""}`}>
+      <header className={`hdr ${scrolled || solid || open ? "solid" : ""} ${hidden && !open ? "hide" : ""}`}>
         <div className="wrap hdr-in">
           <Link href="/" className="logo" aria-label={`${name} home`} onClick={() => setOpen(false)}>
             <span className="logo-mark">{words.charAt(0)}</span>
@@ -39,7 +48,7 @@ export default function SiteHeader({ name, phone, solid = false }: { name: strin
               <IPhone />
               {pretty}
             </a>
-            <Link className="btn btn-accent btn-sm" href="/book">
+            <Link className="btn btn-dark btn-sm" href="/book">
               Book estimate
             </Link>
             <button className="menu-btn" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -53,7 +62,7 @@ export default function SiteHeader({ name, phone, solid = false }: { name: strin
         <Link className="big" href="/#services">Services</Link>
         <Link className="big" href="/#reviews">Reviews</Link>
         <Link className="big" href="/#faq">FAQ</Link>
-        <Link className="btn btn-accent" href="/book">Book an estimate</Link>
+        <Link className="btn btn-dark" href="/book">Book an estimate</Link>
         <a className="btn btn-line" href={`tel:+1${phone.replace(/\D/g, "")}`} style={{ marginTop: 10 }}>
           Call {pretty}
         </a>

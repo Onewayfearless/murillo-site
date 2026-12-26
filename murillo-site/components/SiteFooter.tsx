@@ -11,9 +11,7 @@ export default function SiteFooter({ c }: { c: Content }) {
       <footer className="foot">
         <div className="wrap">
           <div className="foot-big">
-            Ready when
-            <br />
-            you are.
+            Ready when <em>you are.</em>
             <br />
             <a href={`tel:+1${digits}`}>{pretty}</a>
           </div>
@@ -21,7 +19,7 @@ export default function SiteFooter({ c }: { c: Content }) {
             <div>
               <div className="logo" style={{ marginBottom: 16 }}>
                 <span className="logo-mark">{words.charAt(0)}</span>
-                <span className="logo-txt" style={{ color: "var(--text)" }}>
+                <span className="logo-txt">
                   {words}
                   <small>{c.business.city}, {c.business.state}</small>
                 </span>

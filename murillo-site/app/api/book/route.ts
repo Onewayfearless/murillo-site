@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { getContent, saveNewBooking } from "@/lib/store";
-import { sendBookingEmail } from "@/lib/email";
+import { getContent, getFullContent, recentBookings, saveNewBooking, updateBooking } from "@/lib/store";
+import { sendBookingEmail, sendCustomerEmail } from "@/lib/email";
+import { sendSms, ownerAlertText, fillTemplate, toE164 } from "@/lib/sms";
 import type { Booking } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -41,16 +42,41 @@ export async function POST(req: Request) {
     notes: "",
   };
 
+  // Look at the last hour first, so the form can't be used to blast out texts on your bill.
+  const recent = await recentBookings().catch(() => []);
+  const digitsOf = (p: string) => p.replace(/\D/g, "").slice(-10);
+  const tooMany = recent.length >= 10;
+  const samePerson = recent.some((r) => digitsOf(r.phone) === digitsOf(phone) || (!!booking.email && r.email === booking.email));
+
+  let saved;
   try {
-    await saveNewBooking(booking);
+    saved = await saveNewBooking(booking);
   } catch (e) {
     console.error("save booking failed", e);
     return NextResponse.json({ ok: false, error: "Something went wrong. Please call us instead." }, { status: 500 });
   }
 
-  const c = await getContent();
-  const err = await sendBookingEmail(booking, c.booking.notifyEmail || c.business.email, new URL(req.url).origin);
-  if (err) console.error("booking email failed:", err);
+  // Notifications: email to you, texts to you + your dad, thank-you text + email to the customer.
+  const c = await getFullContent().catch(() => getContent());
+  const site = new URL(req.url).origin;
+  const phones = (c.booking.alertPhones || []).filter((p) => toE164(p));
+  const ownerText = ownerAlertText(booking, site);
+  const busy = "skipped: 10+ bookings in the last hour (spam protection)";
+  const repeat = "skipped: this person already got one in the last hour";
+  const jobs: [string, Promise<string>][] = [
+    ["email to you", sendBookingEmail(booking, c.booking.notifyEmail || c.business.email, site).then((e) => e || "ok")],
+    ...phones.map((p): [string, Promise<string>] => [`text to ${p}`, tooMany ? Promise.resolve(busy) : sendSms(p, ownerText)]),
+    ["thank-you text", tooMany || samePerson ? Promise.resolve(tooMany ? busy : repeat) : c.booking.customerText.trim() ? sendSms(booking.phone, fillTemplate(c.booking.customerText, booking)) : Promise.resolve("off")],
+    ["thank-you email", tooMany || samePerson ? Promise.resolve(tooMany ? busy : repeat) : c.booking.emailCustomer ? sendCustomerEmail(booking, c.business, site) : Promise.resolve("off")],
+  ];
+  const results = await Promise.all(jobs.map(([, p]) => p.catch((e) => String(e))));
+  booking.alerts = Object.fromEntries(jobs.map(([k], i) => [k, results[i]]));
+  for (const [k, v] of Object.entries(booking.alerts)) if (v !== "ok" && v !== "off") console.error(`booking ${k}: ${v}`);
+  try {
+    await updateBooking(saved.pathname, booking); // remember what got sent (shows in admin)
+  } catch {
+    /* not important */
+  }
 
   return NextResponse.json({ ok: true });
 }

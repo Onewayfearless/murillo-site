@@ -97,7 +97,14 @@ export default function Gallery({
       )}
       <div className="masonry">
         {visible.map((p, i) => (
-          <button key={p.id} className="tile" onClick={() => setOpen(i)} aria-label={p.caption || "Open photo"}>
+          <button
+            key={p.id}
+            className="tile"
+            onClick={() => setOpen(i)}
+            aria-label={p.caption || "Open photo"}
+            data-reveal="up"
+            style={{ "--d": `${(i % 4) * 0.07}s`, "--rot": `${((i % 3) - 1) * 1.5}deg` } as React.CSSProperties}
+          >
             <img
               src={p.thumb || p.url}
               alt={p.caption || catName(p.category) || "Project photo"}
@@ -113,7 +120,7 @@ export default function Gallery({
       {list.length === 0 && <p className="muted">No photos here yet.</p>}
       {moreHref ? (
         <div className="center">
-          <Link className="btn btn-light" href={moreHref}>
+          <Link className="btn btn-dark" href={moreHref}>
             {moreLabel || "See all photos"} <IArrow />
           </Link>
         </div>

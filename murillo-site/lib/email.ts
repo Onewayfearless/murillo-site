@@ -22,7 +22,7 @@ export async function sendBookingEmail(b: Booking, to: string, siteUrl: string):
   const html = `
   <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#111">
     <div style="background:#111;color:#fff;padding:20px 24px;border-radius:14px 14px 0 0">
-      <div style="font-size:12px;letter-spacing:2px;color:#e2622b;font-weight:700">NEW ESTIMATE BOOKING</div>
+      <div style="font-size:12px;letter-spacing:2px;color:#b8924f;font-weight:700">NEW ESTIMATE BOOKING</div>
       <div style="font-size:24px;font-weight:800;margin-top:6px">${esc(b.name)}</div>
       <div style="font-size:16px;margin-top:4px">${esc(prettyDay(b.day))} · ${esc(b.window)}</div>
     </div>
@@ -36,7 +36,7 @@ export async function sendBookingEmail(b: Booking, to: string, siteUrl: string):
       </table>
       ${photos ? `<div style="margin-top:14px">${photos}</div>` : ""}
       <div style="margin-top:20px">
-        <a href="tel:${phoneDigits}" style="background:#e2622b;color:#fff;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:700;margin-right:8px">Call</a>
+        <a href="tel:${phoneDigits}" style="background:#b8924f;color:#fff;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:700;margin-right:8px">Call</a>
         <a href="sms:${phoneDigits}" style="background:#111;color:#fff;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:700;margin-right:8px">Text</a>
         <a href="${esc(siteUrl)}/admin" style="color:#111;font-weight:700">Open admin →</a>
       </div>
@@ -61,4 +61,62 @@ export async function sendBookingEmail(b: Booking, to: string, siteUrl: string):
   } catch (e) {
     return String(e);
   }
+}
+
+/** Thank-you email to the customer. Needs EMAIL_FROM on a domain verified in Resend. */
+export async function sendCustomerEmail(
+  b: Booking,
+  biz: { name: string; phone: string; email: string },
+  siteUrl: string
+): Promise<string> {
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.EMAIL_FROM;
+  if (!b.email) return "no customer email";
+  if (!key) return "RESEND_API_KEY is not set";
+  if (!from) return "skipped: set EMAIL_FROM after verifying your domain in Resend";
+  const digits = biz.phone.replace(/\D/g, "");
+  const pretty = digits.replace(/^(\d{3})(\d{3})(\d{4})$/, "$1-$2-$3");
+  const first = esc(b.name.split(/\s+/)[0] || b.name);
+  const html = `
+  <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#111;background:#fff">
+    <div style="padding:28px 28px 8px">
+      <div style="display:inline-block;width:40px;height:40px;line-height:40px;text-align:center;border-radius:10px;background:#111;color:#b8924f;font:italic 24px Georgia,serif">M</div>
+    </div>
+    <div style="padding:8px 28px 28px">
+      <h1 style="font-size:28px;margin:10px 0 8px;letter-spacing:-.5px">Thanks, ${first}. You're booked.</h1>
+      <p style="color:#555;font-size:16px;line-height:1.5;margin:0 0 20px">We got your estimate request and will reach out to confirm the exact time.</p>
+      <table style="width:100%;background:#f6f4ef;border-radius:12px;padding:16px;font-size:15px">
+        <tr><td style="color:#777;padding:6px 10px">Day</td><td style="font-weight:700;padding:6px 10px">${esc(prettyDayLong(b.day))}</td></tr>
+        <tr><td style="color:#777;padding:6px 10px">Time</td><td style="font-weight:700;padding:6px 10px">${esc(b.window)}</td></tr>
+        ${b.services.length ? `<tr><td style="color:#777;padding:6px 10px">Project</td><td style="font-weight:700;padding:6px 10px">${esc(b.services.join(", "))}</td></tr>` : ""}
+        ${b.address ? `<tr><td style="color:#777;padding:6px 10px">Address</td><td style="font-weight:700;padding:6px 10px">${esc([b.address, b.city].filter(Boolean).join(", "))}</td></tr>` : ""}
+      </table>
+      <p style="margin:24px 0 0">
+        <a href="tel:+1${digits}" style="background:#111;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700">Call ${pretty}</a>
+      </p>
+      <p style="color:#999;font-size:13px;margin-top:28px">${esc(biz.name)} · <a href="${esc(siteUrl)}" style="color:#999">${esc(siteUrl.replace(/^https?:\/\//, ""))}</a></p>
+    </div>
+  </div>`;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from,
+        to: [b.email],
+        reply_to: biz.email,
+        subject: `You're booked: estimate on ${prettyDayLong(b.day)}`,
+        html,
+        text: `Thanks, ${b.name}. You're booked for ${prettyDayLong(b.day)} (${b.window}). We'll reach out to confirm the time. Questions? Call ${pretty}.`,
+      }),
+    });
+    if (!res.ok) return `Resend ${res.status}: ${(await res.text()).slice(0, 200)}`;
+    return "ok";
+  } catch (e) {
+    return String(e);
+  }
+}
+
+function prettyDayLong(day: string) {
+  return prettyDay(day);
 }

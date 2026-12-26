@@ -1,10 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Inter } from "next/font/google";
+import { Inter, Inter_Tight, Instrument_Serif } from "next/font/google";
 import { getContent } from "@/lib/store";
+import Motion from "@/components/Motion";
 import "./globals.css";
 
-const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-display", display: "swap" });
+const display = Inter_Tight({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-display", display: "swap" });
 const body = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["italic", "normal"], variable: "--font-serif", display: "swap" });
+
+const GOLD = "#b8924f";
+const OLD_ORANGE = "#e2622b";
 
 export async function generateMetadata(): Promise<Metadata> {
   const c = await getContent();
@@ -22,14 +27,18 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: "#0d0c0b" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const c = await getContent();
-  const accent = /^#[0-9a-fA-F]{6}$/.test(c.theme.accent) ? c.theme.accent : "#e2622b";
+  const saved = (c.theme.accent || "").toLowerCase();
+  const accent = /^#[0-9a-f]{6}$/.test(saved) && saved !== OLD_ORANGE ? saved : GOLD;
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`} style={{ "--accent": accent } as React.CSSProperties}>
-      <body>{children}</body>
+    <html lang="en" className={`${display.variable} ${body.variable} ${serif.variable}`} style={{ "--accent": accent } as React.CSSProperties}>
+      <body>
+        <Motion />
+        {children}
+      </body>
     </html>
   );
 }
