@@ -177,6 +177,7 @@ export function defaultContent(): Content {
     beforeAfter: [],
     booking: {
       alertPhones: ["4043893672"],
+      autoTexts: false,
       customerText:
         "Hi {name}! This is Pablo with Murillo Renovation. Thanks for booking your estimate for {day} ({time}). We'll text or call to confirm the exact time. Questions? 404-389-3672. Reply STOP to opt out.",
       emailCustomer: true,

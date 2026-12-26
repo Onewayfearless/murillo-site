@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getContent, getFullContent, recentBookings, saveNewBooking, updateBooking } from "@/lib/store";
 import { sendBookingEmail, sendCustomerEmail } from "@/lib/email";
-import { sendSms, ownerAlertText, fillTemplate, toE164 } from "@/lib/sms";
+import { sendSms } from "@/lib/sms";
+import { crewPhones, fillTemplate, ownerAlertText, personalThanks, smsPageUrl, toE164 } from "@/lib/messages";
 import type { Booking } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -59,14 +60,20 @@ export async function POST(req: Request) {
   // Notifications: email to you, texts to you + your dad, thank-you text + email to the customer.
   const c = await getFullContent().catch(() => getContent());
   const site = new URL(req.url).origin;
-  const phones = (c.booking.alertPhones || []).filter((p) => toE164(p));
+  const phones = c.booking.autoTexts ? (c.booking.alertPhones || []).filter((p) => toE164(p)) : [];
+  // Free texts: buttons in your email that open your own texting app with the message written.
+  const taps = {
+    thanks: smsPageUrl(site, booking.phone, personalThanks(c.booking.customerText, booking)),
+    crew: crewPhones(c.booking.alertPhones, c.business.phone).map((p) => ({ phone: p, url: smsPageUrl(site, p, ownerAlertText(booking)) })),
+    share: smsPageUrl(site, "", ownerAlertText(booking)),
+  };
   const ownerText = ownerAlertText(booking, site);
   const busy = "skipped: 10+ bookings in the last hour (spam protection)";
   const repeat = "skipped: this person already got one in the last hour";
   const jobs: [string, Promise<string>][] = [
-    ["email to you", sendBookingEmail(booking, c.booking.notifyEmail || c.business.email, site).then((e) => e || "ok")],
+    ["email to you", sendBookingEmail(booking, c.booking.notifyEmail || c.business.email, site, taps).then((e) => e || "ok")],
     ...phones.map((p): [string, Promise<string>] => [`text to ${p}`, tooMany ? Promise.resolve(busy) : sendSms(p, ownerText)]),
-    ["thank-you text", tooMany || samePerson ? Promise.resolve(tooMany ? busy : repeat) : c.booking.customerText.trim() ? sendSms(booking.phone, fillTemplate(c.booking.customerText, booking)) : Promise.resolve("off")],
+    ["thank-you text", !c.booking.autoTexts ? Promise.resolve("off") : tooMany || samePerson ? Promise.resolve(tooMany ? busy : repeat) : c.booking.customerText.trim() ? sendSms(booking.phone, fillTemplate(c.booking.customerText, booking)) : Promise.resolve("off")],
     ["thank-you email", tooMany || samePerson ? Promise.resolve(tooMany ? busy : repeat) : c.booking.emailCustomer ? sendCustomerEmail(booking, c.business, site) : Promise.resolve("off")],
   ];
   const results = await Promise.all(jobs.map(([, p]) => p.catch((e) => String(e))));

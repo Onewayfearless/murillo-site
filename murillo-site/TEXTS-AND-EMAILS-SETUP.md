@@ -1,42 +1,22 @@
-# Booking texts & emails: setup
+# How booking alerts work
 
-Every time someone books an estimate, the site now sends:
+When someone books:
 
-| Who | What | Needs |
-|---|---|---|
-| You | Email with all the details | `RESEND_API_KEY` |
-| You + your dad | Text with name, phone, address, day, job and a map link | Twilio (below) |
-| Customer | Thank-you text | Twilio (below) |
-| Customer | Thank-you email | `RESEND_API_KEY` + `EMAIL_FROM` (below) |
+1. **You get an email** with everything about the job. (Needs `RESEND_API_KEY` in Vercel. Free.)
+2. That email has two buttons: **Text them a thank-you** and **Text this job to** your dad.
+   Each one opens your phone's texting app with the message already written. You press send.
+   It's free because it goes out from your own phone.
+3. The same buttons are in **/admin → Bookings**.
 
-In **/admin → Bookings**, each booking shows a ✓ or ✕ for every message, so you can see what went out.
-In **/admin → Settings → Booking** you can add your dad's number, change the thank-you text, or turn things off.
+Add your dad's number in **/admin → Settings → Booking**. Don't put it in the code: the GitHub repo is public.
 
-## Texts (Twilio)
+## Optional, costs money: fully automatic texts
 
-You already had a Twilio account from the old site. In **Vercel → Settings → Environment Variables**, make sure these exist:
+Upgrade Twilio, get a number approved for business texting, put it in Vercel as `TWILIO_FROM_NUMBER`,
+then turn on **Send texts automatically** in /admin → Settings → Booking.
+(The number in there now, +1 833-348-7949, isn't on your Twilio account anymore.)
 
-- `TWILIO_ACCOUNT_SID`: from twilio.com/console
-- `TWILIO_AUTH_TOKEN`: from twilio.com/console
-- `TWILIO_FROM_NUMBER`: your Twilio phone number, like `+14045551234`
+## Optional, free: thank-you email to customers
 
-**Important:** US carriers block texts from Twilio numbers that aren't registered.
-In Twilio go to **Messaging → Regulatory Compliance**. Then either:
-
-- register your business for **A2P 10DLC** (Brand + Campaign, about $20 one-time plus a small monthly fee, approval takes days to a couple of weeks), **or**
-- buy a **toll-free number** and submit **Toll-Free Verification** (often quicker for small businesses).
-
-Until that's approved, texts may show ✕ in admin, but bookings and emails still work.
-
-## Thank-you email to the customer
-
-Resend can only email *other people* from your own domain:
-
-1. In **resend.com → Domains → Add domain**, add `murillorenovationllc.com`.
-2. Resend shows a few DNS records. Go to **GoDaddy → My Products → murillorenovationllc.com → DNS** and add each record exactly as shown.
-3. Once Resend says **Verified**, add this in Vercel: `EMAIL_FROM` = `Murillo Renovation <hello@murillorenovationllc.com>`
-4. Redeploy (Vercel → Deployments → ⋯ → Redeploy).
-
-## Google reviews
-
-These are already built. They show up as soon as `GOOGLE_PLACES_API_KEY` is added (see SETUP.md, step 3). Google only lets websites show 5 reviews at a time. You can add more yourself in /admin → Reviews.
+Resend only emails other people from your own domain. Verify murillorenovationllc.com in Resend, then add
+`EMAIL_FROM` = `Murillo Renovation <hello@murillorenovationllc.com>` in Vercel.

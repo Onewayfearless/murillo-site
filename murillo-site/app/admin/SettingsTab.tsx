@@ -34,8 +34,9 @@ export default function SettingsTab({ c, patch }: { c: Content; patch: Patch }) 
         <h3>Booking</h3>
         <div className="ad-grid">
           <Field full label="Send booking emails to" value={c.booking.notifyEmail} onChange={(v) => patch((d) => { d.booking.notifyEmail = v.trim(); })} />
-          <LinesField label="Text every booking to these phone numbers (you, your dad…)" value={c.booking.alertPhones} onChange={(v) => patch((d) => { d.booking.alertPhones = v; })} />
-          <Area label="Thank-you text the customer gets ({name}, {day} and {time} fill in automatically). Leave empty to turn off." value={c.booking.customerText} onChange={(v) => patch((d) => { d.booking.customerText = v; })} />
+          <LinesField label="Who hears about bookings (you, your dad…). One phone number per line" value={c.booking.alertPhones} onChange={(v) => patch((d) => { d.booking.alertPhones = v; })} />
+          <Area label="Thank-you text to the customer ({name}, {day} and {time} fill in automatically)" value={c.booking.customerText} onChange={(v) => patch((d) => { d.booking.customerText = v; })} />
+          <div className="ad-f full"><Toggle label="Send texts automatically (needs a paid Twilio account). Off = free: tap a button and it sends from your own phone" checked={c.booking.autoTexts} onChange={(v) => patch((d) => { d.booking.autoTexts = v; })} /></div>
           <div className="ad-f full"><Toggle label="Also email the customer a thank-you (if they gave an email)" checked={c.booking.emailCustomer} onChange={(v) => patch((d) => { d.booking.emailCustomer = v; })} /></div>
           <div className="ad-f full">
             <span>Days you DON&apos;T do estimates</span>

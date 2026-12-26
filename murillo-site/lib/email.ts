@@ -1,21 +1,21 @@
 import type { Booking } from "./types";
+import { prettyDay, prettyPhone } from "./messages";
 
 const ENT: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (s: string) => String(s || "").replace(/[&<>"']/g, (c) => ENT[c] || c);
 
-function prettyDay(day: string) {
-  const d = new Date(day + "T12:00:00");
-  return isNaN(d.getTime()) ? day : d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-}
-
 /** Sends Jack an email for every new booking (uses Resend — free). Returns an error string or null. */
-export async function sendBookingEmail(b: Booking, to: string, siteUrl: string): Promise<string | null> {
+export type Taps = { thanks: string; crew: { phone: string; url: string }[]; share: string };
+
+export async function sendBookingEmail(b: Booking, to: string, siteUrl: string, taps: Taps): Promise<string | null> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return "RESEND_API_KEY is not set";
   const from = process.env.EMAIL_FROM || "Murillo Website <onboarding@resend.dev>";
   const phoneDigits = b.phone.replace(/\D/g, "");
   const row = (k: string, v: string) =>
     v ? `<tr><td style="padding:6px 14px 6px 0;color:#777;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:6px 0;font-weight:600">${v}</td></tr>` : "";
+  const btn = (href: string, label: string, gold = false) =>
+    `<a href="${esc(href)}" style="display:block;text-align:center;background:${gold ? "#b8924f" : "#111"};color:${gold ? "#111" : "#fff"};padding:14px 18px;border-radius:12px;text-decoration:none;font-weight:700;font-size:16px;margin-bottom:8px">${esc(label)}</a>`;
   const photos = b.photos
     .map((p) => `<a href="${esc(p)}"><img src="${esc(p)}" width="140" style="border-radius:8px;margin:0 6px 6px 0"></a>`)
     .join("");
@@ -36,9 +36,11 @@ export async function sendBookingEmail(b: Booking, to: string, siteUrl: string):
       </table>
       ${photos ? `<div style="margin-top:14px">${photos}</div>` : ""}
       <div style="margin-top:20px">
-        <a href="tel:${phoneDigits}" style="background:#b8924f;color:#fff;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:700;margin-right:8px">Call</a>
-        <a href="sms:${phoneDigits}" style="background:#111;color:#fff;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:700;margin-right:8px">Text</a>
-        <a href="${esc(siteUrl)}/admin" style="color:#111;font-weight:700">Open admin →</a>
+        ${btn(taps.thanks, "Text them a thank-you", true)}
+        ${taps.crew.length ? taps.crew.map((p) => btn(p.url, `Text this job to ${prettyPhone(p.phone)}`)).join("") : btn(taps.share, "Text this job to someone")}
+        ${btn(`tel:${phoneDigits}`, "Call them")}
+        <div style="margin-top:14px"><a href="${esc(siteUrl)}/admin" style="color:#111;font-weight:700">Open admin →</a></div>
+        <p style="color:#888;font-size:12.5px;margin:12px 0 0">The text buttons open your phone's texting app with the message already written. Just press send. Open this on your phone.</p>
       </div>
     </div>
   </div>`;

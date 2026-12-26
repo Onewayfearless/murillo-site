@@ -1,17 +1,4 @@
-import type { Booking } from "./types";
-
-/** +1XXXXXXXXXX for US numbers; null if it doesn't look like a phone number. */
-export function toE164(raw: string) {
-  const d = String(raw || "").replace(/\D/g, "");
-  if (d.length === 10) return "+1" + d;
-  if (d.length === 11 && d.startsWith("1")) return "+" + d;
-  return null;
-}
-
-export function prettyDay(day: string) {
-  const d = new Date(day + "T12:00:00");
-  return isNaN(d.getTime()) ? day : d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-}
+import { toE164 } from "./messages";
 
 /** Sends one text with Twilio. Returns "ok" or an error message (never throws). */
 export async function sendSms(to: string, body: string): Promise<string> {
@@ -40,27 +27,4 @@ export async function sendSms(to: string, body: string): Promise<string> {
   } catch (e) {
     return String(e);
   }
-}
-
-export function ownerAlertText(b: Booking, siteUrl: string) {
-  const lines = [
-    "🔨 NEW ESTIMATE BOOKED",
-    `${b.name} · ${b.phone}`,
-    [b.address, b.city].filter(Boolean).join(", "),
-    `${prettyDay(b.day)} · ${b.window}`,
-    b.services.length ? `Job: ${b.services.join(", ")}` : "",
-    b.details ? `Notes: ${b.details.slice(0, 300)}${b.details.length > 300 ? "…" : ""}` : "",
-    b.photos.length ? `${b.photos.length} photo${b.photos.length > 1 ? "s" : ""} attached` : "",
-    b.address ? `Map: https://maps.google.com/?q=${encodeURIComponent(`${b.address}, ${b.city}`)}` : "",
-    `Details: ${siteUrl}/admin`,
-  ];
-  return lines.filter(Boolean).join("\n");
-}
-
-export function fillTemplate(t: string, b: Booking) {
-  const first = b.name.split(/\s+/)[0] || b.name;
-  return t
-    .replace(/\{name\}/g, first)
-    .replace(/\{day\}/g, prettyDay(b.day))
-    .replace(/\{time\}/g, b.window);
 }

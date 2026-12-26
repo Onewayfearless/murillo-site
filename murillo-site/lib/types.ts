@@ -98,6 +98,7 @@ export type Content = {
   beforeAfter: BeforeAfter[];
   booking: {
     alertPhones: string[]; // get a text for every booking (you, your dad…)
+    autoTexts: boolean; // automatic texts through Twilio (paid). Off = free one-tap texts from your own phone
     customerText: string; // thank-you text to the customer ({name} {day} {time})
     emailCustomer: boolean;
     closedDays: number[]; // 0 = Sunday

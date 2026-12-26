@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import type { Booking, BookingStatus } from "@/lib/types";
+import type { Booking, BookingStatus, Content } from "@/lib/types";
+import { crewPhones, ownerAlertText, personalThanks, prettyPhone, smsHref } from "@/lib/messages";
 
 const STATUSES: [BookingStatus, string][] = [
   ["new", "New"],
@@ -14,7 +15,8 @@ function prettyDay(day: string) {
   return isNaN(d.getTime()) ? day : d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 }
 
-export default function BookingsTab({ onCount }: { onCount: (n: number) => void }) {
+export default function BookingsTab({ onCount, c }: { onCount: (n: number) => void; c: Content }) {
+  const crew = crewPhones(c.booking.alertPhones, c.business.phone);
   const [items, setItems] = useState<Booking[] | null>(null);
   const [err, setErr] = useState("");
   const [filter, setFilter] = useState<BookingStatus | "all">("new");
@@ -109,6 +111,12 @@ export default function BookingsTab({ onCount }: { onCount: (n: number) => void 
               {b.services.length > 0 && <div><span>Project</span>{b.services.join(", ")}</div>}
             </div>
             {b.details && <p style={{ whiteSpace: "pre-wrap", marginBottom: 12, fontSize: 14.5 }}>{b.details}</p>}
+            <div className="ad-row" style={{ marginBottom: 12 }}>
+              <a className="ad-btn pri" href={smsHref(b.phone, personalThanks(c.booking.customerText, b))}>Text thank-you</a>
+              {(crew.length ? crew : [""]).map((p) => (
+                <a key={p} className="ad-btn" href={smsHref(p, ownerAlertText(b))}>{p ? `Text job to ${prettyPhone(p)}` : "Text job to someone"}</a>
+              ))}
+            </div>
             {b.alerts && (
               <div className="ad-row" style={{ marginBottom: 12, fontSize: 12.5 }}>
                 {Object.entries(b.alerts).map(([k, v]) => (

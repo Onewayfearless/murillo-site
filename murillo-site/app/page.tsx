@@ -116,7 +116,7 @@ export default async function Home() {
                 ))}
               </div>
             </div>
-            <div className="mq-row rev">
+            <div className="mq-row back">
               <div className="mq-track">
                 {[0, 1, 2].flatMap(() => [c.business.licenseLine || "Licensed & insured", "Metro Atlanta", "Itemized quotes", "Real photos", "Clean job sites"]).map((t, i) => (
                   <span key={i} className={i % 2 ? "" : "out"}>{t}<i>✦</i></span>
@@ -161,7 +161,7 @@ export default async function Home() {
                     <div className="cat-txt">
                       <div>
                         <b>{cat.name}</b>
-                        <span>{cat.count} photos</span>
+                        <span>{cat.count} photo{cat.count === 1 ? "" : "s"}</span>
                       </div>
                       <span className="cat-go"><IArrow /></span>
                     </div>

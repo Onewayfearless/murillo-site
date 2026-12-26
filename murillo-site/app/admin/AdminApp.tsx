@@ -113,7 +113,7 @@ export default function AdminApp({ initial }: { initial: Content }) {
       </div>
       <main className="ad-main">
         <div style={{ display: tab === "bookings" ? "block" : "none" }}>
-          <BookingsTab onCount={onCount} />
+          <BookingsTab onCount={onCount} c={c} />
         </div>
         {tab === "photos" && <PhotosTab c={c} patch={patch} saveNow={save} />}
         {tab === "home" && <HomeTab c={c} patch={patch} />}
