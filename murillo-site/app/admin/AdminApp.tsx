@@ -95,7 +95,7 @@ export default function AdminApp({ initial }: { initial: Content }) {
             <span className="logo-mark">M</span>
             <span className="logo-txt ad-hide-sm">Admin<small>Murillo Renovation</small></span>
           </a>
-          <div className="grow" />
+          <div style={{ flex: 1 }} />
           <span className={`ad-status ${dirty ? "dirty" : ""}`}>{saving ? "Saving…" : dirty ? "Unsaved changes" : "All saved"}</span>
           <a className="ad-btn ad-hide-sm" href="/" target="_blank" rel="noopener noreferrer">View site</a>
           <button className="ad-btn pri" onClick={save} disabled={!dirty || saving}>
